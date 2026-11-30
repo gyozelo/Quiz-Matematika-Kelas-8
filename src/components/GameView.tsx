@@ -12,6 +12,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  where,
 } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { BADGE_DEFINITIONS } from '../data/badges';
@@ -48,7 +49,11 @@ export function GameView() {
       setGameScores([]);
       return;
     }
-    const q = query(collection(db, 'gameScores'), orderBy('score', 'desc'));
+    const q = query(
+      collection(db, 'gameScores'),
+      where('score', '>=', 0),
+      orderBy('score', 'desc')
+    );
     const unsub = onSnapshot(
       q,
       (snap) => {

@@ -12,7 +12,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { ASAS_QUESTIONS } from '../data/questions';
 import { OperationType, db, handleFirestoreError } from '../firebase';
@@ -85,7 +85,11 @@ export function TeacherDashboardView() {
     );
 
     const unsubGameScores = onSnapshot(
-      query(collection(db, 'gameScores'), orderBy('score', 'desc')),
+      query(
+        collection(db, 'gameScores'),
+        where('score', '>=', 0),
+        orderBy('score', 'desc')
+      ),
       (snap) => {
         setGameScores(snap.docs.map((d) => d.data() as GameScore));
       },

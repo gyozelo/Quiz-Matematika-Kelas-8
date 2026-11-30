@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Award, Medal, Trophy } from 'lucide-react';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { OperationType, db, handleFirestoreError } from '../firebase';
 import { CLASSROOMS, LeaderboardEntry } from '../types';
@@ -20,7 +20,11 @@ export function LeaderboardView() {
     }
 
     setLoading(true);
-    const q = query(collection(db, 'leaderboard'), orderBy('totalXp', 'desc'));
+    const q = query(
+      collection(db, 'leaderboard'),
+      where('totalXp', '>=', 0),
+      orderBy('totalXp', 'desc')
+    );
     const unsub = onSnapshot(
       q,
       (snap) => {

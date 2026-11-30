@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Award, CheckCircle2, FileDown, Flame, Gamepad2, Lock, Mountain, Rocket, Target, Trophy } from 'lucide-react';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { BADGE_DEFINITIONS } from '../data/badges';
 import { OperationType, db, handleFirestoreError } from '../firebase';
@@ -18,7 +18,11 @@ export function StudentProfileView() {
       setGameScores([]);
       return;
     }
-    const q = query(collection(db, 'gameScores'), orderBy('score', 'desc'));
+    const q = query(
+      collection(db, 'gameScores'),
+      where('score', '>=', 0),
+      orderBy('score', 'desc')
+    );
     const unsub = onSnapshot(
       q,
       (snap) => {

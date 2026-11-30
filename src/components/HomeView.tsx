@@ -219,7 +219,7 @@ export function HomeView({ onStartQuiz, onNavigate }: HomeViewProps) {
             ) : (
               <>
                 <span className="text-xs text-sky-50 font-semibold tabular-nums">
-                  {profile?.totalXp ?? 0} XP · {profile?.badges.length ?? 0} Lencana Terbuka
+                  {profile?.totalXp ?? 0} XP · {profile?.badges?.length ?? 0} Lencana Terbuka
                 </span>
                 {profile && (
                   <button

@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   User,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -90,6 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [isAdminDoc, setIsAdminDoc] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const isBootstrappedTeacher =
@@ -99,6 +102,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isTeacher = isBootstrappedTeacher || isAdminDoc;
 
   useEffect(() => {
+    getRedirectResult(auth).catch((err: unknown) => {
+      const code = (err as { code?: string } | undefined)?.code || '';
+      if (code && code !== 'auth/no-auth-event') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        if (code === 'auth/unauthorized-domain') {
+          setAuthError(
+            `Domain akses (${host}) belum terdaftar pada Authorized domains di Firebase Authentication.`
+          );
+        } else {
+          setAuthError(
+            `Login Google gagal (${code}). Silakan coba masuk kembali.`
+          );
+        }
+      }
+    });
+
     const unsub = onAuthStateChanged(auth, async (user) => {
       setAuthError(null);
       if (!user) {
@@ -190,6 +209,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setNeedsOnboarding(false);
         } else {
           setProfile(null);
+          if ((firebaseUser.email || '').toLowerCase() !== TEACHER_EMAIL && !isAdminDoc) {
+            setNeedsOnboarding(true);
+          }
         }
       },
       (error) => {
@@ -228,30 +250,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [firebaseUser, profile?.uid, profile?.role]);
 
   const signInWithGoogle = async () => {
+    if (signingIn) return;
+    setSigningIn(true);
     setAuthError(null);
+    const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
       const code = (err as { code?: string } | undefined)?.code || '';
+      // Outside iframe (e.g. mobile Chrome standalone), fall back to redirect when popup is blocked
+      if (
+        !isInIframe &&
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment')
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirErr: unknown) {
+          const rCode = (redirErr as { code?: string } | undefined)?.code || '';
+          setAuthError(
+            `Login Google di browser HP gagal (${rCode || 'redirect error'}). Pastikan menggunakan Google Chrome atau Safari.`
+          );
+          return;
+        }
+      }
+
       if (code === 'auth/popup-blocked') {
         setAuthError(
-          'Jendela login Google diblokir oleh browser HP. Izinkan pop-up atau buka aplikasi ini langsung lewat browser Chrome/Safari.'
+          'Jendela login Google diblokir oleh browser HP. Izinkan pop-up pada browser Chrome/Safari lalu coba lagi.'
         );
       } else if (code === 'auth/operation-not-supported-in-this-environment') {
         setAuthError(
-          'Browser dalam aplikasi (seperti WhatsApp/Instagram) tidak mendukung login Google. Silakan salin tautan dan buka di Google Chrome atau Safari.'
+          'Browser dalam aplikasi (seperti WhatsApp/Instagram) tidak mendukung login Google. Silakan buka tautan di Google Chrome atau Safari.'
         );
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setAuthError('Login dibatalkan sebelum selesai. Silakan klik Masuk Akun lagi.');
+        setAuthError('Login dibatalkan sebelum selesai. Silakan klik Masuk Siswa/Akun lagi.');
       } else if (code === 'auth/unauthorized-domain') {
         const host = typeof window !== 'undefined' ? window.location.hostname : '';
         setAuthError(
           `Domain akses (${host}) belum terdaftar pada Authorized domains di Firebase Authentication.`
         );
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError('Koneksi internet terganggu saat menghubungi layanan login Google. Periksa jaringan lalu coba lagi.');
       } else {
         const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
-        setAuthError(msg);
+        setAuthError(`Gagal masuk akun (${code || 'error'}): ${msg}`);
       }
+    } finally {
+      setSigningIn(false);
     }
   };
 
