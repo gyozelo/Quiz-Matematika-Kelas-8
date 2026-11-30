@@ -1,10 +1,50 @@
-import { Award, CheckCircle2, FileDown, Flame, Lock, Target, Trophy } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Award, CheckCircle2, FileDown, Flame, Gamepad2, Lock, Mountain, Rocket, Target, Trophy } from 'lucide-react';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { BADGE_DEFINITIONS } from '../data/badges';
+import { OperationType, db, handleFirestoreError } from '../firebase';
+import { GameScore } from '../types';
+import { buildGameRankings } from '../utils/gameChallenges';
 import { downloadStudentReportPdf } from '../utils/pdfReport';
 
 export function StudentProfileView() {
   const { firebaseUser, profile, myAttempts, signInWithGoogle } = useAuth();
+  const [gameScores, setGameScores] = useState<GameScore[]>([]);
+  const [gameFilter, setGameFilter] = useState<'all' | 'speed-duel' | 'balance-lab'>('all');
+
+  useEffect(() => {
+    if (!firebaseUser) {
+      setGameScores([]);
+      return;
+    }
+    const q = query(collection(db, 'gameScores'), orderBy('score', 'desc'));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setGameScores(snap.docs.map((d) => d.data() as GameScore));
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'gameScores')
+    );
+    return () => unsub();
+  }, [firebaseUser]);
+
+  const gameRankings = useMemo(() => {
+    return buildGameRankings(gameScores, gameFilter, 'ALL');
+  }, [gameScores, gameFilter]);
+
+  const myRankInfo = useMemo(() => {
+    if (!firebaseUser) return { rank: 0, spaceBest: 0, climberBest: 0 };
+    const idx = gameRankings.findIndex((r) => r.studentId === firebaseUser.uid);
+    const allStats = buildGameRankings(gameScores, 'all', 'ALL').find(
+      (r) => r.studentId === firebaseUser.uid
+    );
+    return {
+      rank: idx >= 0 ? idx + 1 : 0,
+      spaceBest: allStats?.spaceBest ?? 0,
+      climberBest: allStats?.climberBest ?? 0,
+    };
+  }, [firebaseUser, gameRankings, gameScores]);
 
   if (!firebaseUser || !profile) {
     return (
@@ -202,6 +242,114 @@ export function StudentProfileView() {
             );
           })}
         </div>
+      </section>
+
+      {/* Skor & Peringkat Game Edukasi */}
+      <section className="bg-white border border-indigo-100 rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Gamepad2 className="w-5 h-5 text-indigo-600" />
+            <div>
+              <h2 className="text-lg font-display font-extrabold text-slate-900">
+                Peringkat Game Edukasi
+              </h2>
+              <p className="text-xs text-slate-600">
+                Pantau skor terbaik Anda di game Pesawat Asteroid &amp; Pemanjat Gunung beserta peringkat kelas secara real-time.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 p-1 bg-indigo-50 rounded-xl self-start sm:self-auto">
+            {[
+              { id: 'all' as const, label: 'Semua Game' },
+              { id: 'speed-duel' as const, label: 'Pesawat Asteroid' },
+              { id: 'balance-lab' as const, label: 'Pemanjat Gunung' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setGameFilter(tab.id)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors whitespace-nowrap ${
+                  gameFilter === tab.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 hover:text-indigo-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
+          <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-indigo-700 block">Peringkat Anda</span>
+              <span className="text-2xl font-display font-extrabold text-slate-900">
+                {myRankInfo.rank > 0 ? `#${myRankInfo.rank}` : 'Belum ada'}
+              </span>
+            </div>
+            <Trophy className="w-6 h-6 text-amber-500" />
+          </div>
+          <div className="bg-sky-50/70 border border-sky-200 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-sky-700 block">Skor Pesawat Asteroid</span>
+              <span className="text-2xl font-display font-extrabold text-slate-900">
+                {myRankInfo.spaceBest}
+              </span>
+            </div>
+            <Rocket className="w-6 h-6 text-sky-600" />
+          </div>
+          <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-emerald-700 block">Skor Pemanjat Gunung</span>
+              <span className="text-2xl font-display font-extrabold text-slate-900">
+                {myRankInfo.climberBest}
+              </span>
+            </div>
+            <Mountain className="w-6 h-6 text-emerald-600" />
+          </div>
+        </div>
+
+        {gameRankings.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            Belum ada skor game tercatat. Mainkan Game Edukasi untuk masuk ke papan peringkat!
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                <tr>
+                  <th className="py-3 px-4 font-semibold">Rank</th>
+                  <th className="py-3 px-4 font-semibold">Nama Siswa</th>
+                  <th className="py-3 px-4 font-semibold">Kelas</th>
+                  <th className="py-3 px-4 font-semibold text-right">Pesawat</th>
+                  <th className="py-3 px-4 font-semibold text-right">Pemanjat</th>
+                  <th className="py-3 px-4 font-semibold text-right">Skor Peringkat</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 tabular-nums">
+                {gameRankings.slice(0, 15).map((row, idx) => {
+                  const isMe = row.studentId === firebaseUser.uid;
+                  return (
+                    <tr key={row.studentId} className={isMe ? 'bg-indigo-50/80' : 'hover:bg-slate-50'}>
+                      <td className="py-3 px-4 font-mono font-bold text-indigo-700">#{idx + 1}</td>
+                      <td className="py-3 px-4 font-semibold text-slate-900">
+                        {row.studentName} {isMe ? '(Anda)' : ''}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{row.className}</td>
+                      <td className="py-3 px-4 text-right font-mono text-slate-700">{row.spaceBest}</td>
+                      <td className="py-3 px-4 text-right font-mono text-slate-700">{row.climberBest}</td>
+                      <td className="py-3 px-4 text-right font-mono font-bold text-indigo-700">
+                        {row.bestScore}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Riwayat Kuis */}

@@ -4,17 +4,20 @@ import {
   CheckCircle2,
   Eye,
   FileDown,
+  Gamepad2,
   Search,
   ShieldAlert,
   TrendingUp,
+  Trophy,
   Users,
   X,
 } from 'lucide-react';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { ASAS_QUESTIONS } from '../data/questions';
 import { OperationType, db, handleFirestoreError } from '../firebase';
-import { CLASSROOMS, QuizAttempt, SCHOOL_NAME, TEACHER_EMAIL, TEACHER_NAME, UserProfile } from '../types';
+import { CLASSROOMS, GameScore, QuizAttempt, SCHOOL_NAME, TEACHER_EMAIL, TEACHER_NAME, UserProfile } from '../types';
+import { buildGameRankings } from '../utils/gameChallenges';
 import {
   downloadClassReportPdf,
   downloadStudentReportPdf,
@@ -24,6 +27,8 @@ export function TeacherDashboardView() {
   const { firebaseUser, isAuthReady, isTeacher, signInWithGoogle } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
+  const [gameScores, setGameScores] = useState<GameScore[]>([]);
+  const [gameFilter, setGameFilter] = useState<'all' | 'speed-duel' | 'balance-lab'>('all');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadSeq, setReloadSeq] = useState(0);
@@ -79,11 +84,31 @@ export function TeacherDashboardView() {
       (err) => captureFirestoreError(err, 'attempts')
     );
 
+    const unsubGameScores = onSnapshot(
+      query(collection(db, 'gameScores'), orderBy('score', 'desc')),
+      (snap) => {
+        setGameScores(snap.docs.map((d) => d.data() as GameScore));
+      },
+      (err) => captureFirestoreError(err, 'gameScores')
+    );
+
     return () => {
       unsubUsers();
       unsubAttempts();
+      unsubGameScores();
     };
   }, [isAuthReady, firebaseUser, isTeacher, reloadSeq]);
+
+  const gameRankings = useMemo(() => {
+    const base = buildGameRankings(gameScores, gameFilter, classFilter);
+    if (!searchQuery.trim()) return base;
+    const q = searchQuery.toLowerCase();
+    return base.filter(
+      (r) =>
+        r.studentName.toLowerCase().includes(q) ||
+        r.className.toLowerCase().includes(q)
+    );
+  }, [gameScores, gameFilter, classFilter, searchQuery]);
 
   const students = useMemo(() => {
     return users.filter((u) => {
@@ -515,6 +540,98 @@ export function TeacherDashboardView() {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Peringkat & Analisis Game Edukasi Siswa */}
+      <section className="bg-white border border-indigo-100 rounded-2xl overflow-hidden">
+        <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Gamepad2 className="w-5 h-5 text-indigo-600" />
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Peringkat Skor Game Edukasi Siswa
+              </h2>
+              <p className="text-xs text-slate-500">
+                Pemantauan skor terbaik dan peringkat siswa pada game Pesawat Asteroid &amp; Pemanjat Gunung.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 p-1 bg-indigo-50 rounded-xl self-start sm:self-auto">
+            {[
+              { id: 'all' as const, label: 'Semua Game' },
+              { id: 'speed-duel' as const, label: 'Pesawat Asteroid' },
+              { id: 'balance-lab' as const, label: 'Pemanjat Gunung' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setGameFilter(tab.id)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors whitespace-nowrap ${
+                  gameFilter === tab.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 hover:text-indigo-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {gameRankings.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-500">
+            Belum ada skor game edukasi yang tercatat untuk filter kelas/mode ini.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                <tr>
+                  <th className="py-3 px-4 font-semibold">Rank</th>
+                  <th className="py-3 px-4 font-semibold">Nama Siswa</th>
+                  <th className="py-3 px-4 font-semibold">Kelas</th>
+                  <th className="py-3 px-4 font-semibold text-right">Sesi Game</th>
+                  <th className="py-3 px-4 font-semibold text-right">Pesawat Asteroid</th>
+                  <th className="py-3 px-4 font-semibold text-right">Pemanjat Gunung</th>
+                  <th className="py-3 px-4 font-semibold text-right">Akurasi Terbaik</th>
+                  <th className="py-3 px-4 font-semibold text-right">Skor Peringkat</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 tabular-nums">
+                {gameRankings.map((row, idx) => (
+                  <tr key={row.studentId} className="hover:bg-slate-50">
+                    <td className="py-3 px-4 font-mono font-bold text-indigo-700">
+                      <span className="inline-flex items-center gap-1">
+                        {idx === 0 && <Trophy className="w-3.5 h-3.5 text-amber-500" />}
+                        #{idx + 1}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-slate-900">
+                      {row.studentName}
+                    </td>
+                    <td className="py-3 px-4 text-slate-600">{row.className}</td>
+                    <td className="py-3 px-4 text-right font-mono text-slate-700">
+                      {row.sessionsCount}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono text-sky-700 font-semibold">
+                      {row.spaceBest}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono text-emerald-700 font-semibold">
+                      {row.climberBest}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono text-slate-700">
+                      {Math.round(row.bestAccuracy)}%
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-bold text-indigo-700">
+                      {row.bestScore}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
