@@ -244,7 +244,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setAuthError('Login dibatalkan sebelum selesai. Silakan klik Masuk Akun lagi.');
       } else if (code === 'auth/unauthorized-domain') {
-        setAuthError('Domain akses belum terdaftar pada pengaturan otorisasi Firebase.');
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setAuthError(
+          `Domain akses (${host}) belum terdaftar pada Authorized domains di Firebase Authentication.`
+        );
       } else {
         const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
         setAuthError(msg);
