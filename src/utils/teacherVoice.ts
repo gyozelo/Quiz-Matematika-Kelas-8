@@ -39,9 +39,12 @@ class TeacherVoiceEngine {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'id-ID';
-      utterance.rate = this.playbackRate;
+      utterance.rate = this.playbackRate * 0.96;
+      utterance.pitch = 1.02;
       const voices = window.speechSynthesis.getVoices();
-      const idVoice = voices.find((v) => v.lang.toLowerCase().startsWith('id'));
+      const idVoice =
+        voices.find((v) => v.name.toLowerCase().includes('indonesia')) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith('id'));
       if (idVoice) {
         utterance.voice = idVoice;
       }
@@ -141,12 +144,16 @@ class TeacherVoiceEngine {
     this.stop();
     this.isSequenceCancelled = false;
 
-    const playChunk = async (text: string): Promise<boolean> => {
+    const playChunk = async (text: string, nextPrefetchText?: string): Promise<boolean> => {
       if (this.isSequenceCancelled) return false;
       const controller = new AbortController();
       this.abortController = controller;
       const url = await this.fetchTeacherAudioUrl(text, controller.signal);
       if (this.isSequenceCancelled || controller.signal.aborted) return false;
+
+      if (nextPrefetchText && !this.isSequenceCancelled) {
+        void this.fetchTeacherAudioUrl(nextPrefetchText, controller.signal);
+      }
 
       if (!url) {
         await this.speakWithBrowserFallback(text);
@@ -174,7 +181,7 @@ class TeacherVoiceEngine {
     };
 
     onStepActive(-1);
-    const continuedAfterIntro = await playChunk(introText);
+    const continuedAfterIntro = await playChunk(introText, steps[0]?.voiceText);
     if (!continuedAfterIntro) {
       onDone();
       return;
@@ -183,7 +190,7 @@ class TeacherVoiceEngine {
     for (let i = 0; i < steps.length; i++) {
       if (this.isSequenceCancelled) break;
       onStepActive(i);
-      const ok = await playChunk(steps[i].voiceText);
+      const ok = await playChunk(steps[i].voiceText, steps[i + 1]?.voiceText);
       if (!ok) break;
     }
 

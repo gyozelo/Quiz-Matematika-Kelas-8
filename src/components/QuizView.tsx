@@ -150,8 +150,8 @@ export function QuizView({
     }
 
     const intro = isCurrentCorrect
-      ? `Bagus sekali! Jawaban kamu benar. Mari kita tinjau langkah penyelesaiannya agar pemahamanmu semakin kuat.`
-      : `Tidak apa-apa, mari kita pelajari bersama langkah demi langkah agar kamu memahami konsepnya dengan baik.`;
+      ? `Hebat, jawaban kamu tepat! Yuk, kita bahas ulang langkah penyelesaiannya pelan-pelan supaya konsepnya makin melekat.`
+      : `Tidak apa-apa ya, salah itu wajar saat belajar. Ayo kita pelajari sama-sama langkah demi langkah supaya kamu paham betul konsepnya.`;
 
     setIsSpeaking(true);
     setActiveVoiceStep(-1);

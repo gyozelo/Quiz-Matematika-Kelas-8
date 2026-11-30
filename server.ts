@@ -37,13 +37,28 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
+function normalizeIndonesianMathSpeech(input: string): string {
+  return input
+    .replace(/\bPLSV\b/g, 'P L S V')
+    .replace(/\bPtLSV\b/g, 'P t L S V')
+    .replace(/\bP Q R\b/g, 'P, Q, R')
+    .replace(/\bQ R\b/g, 'Q-R')
+    .replace(/\bP R\b/g, 'P-R')
+    .replace(/\bP Q\b/g, 'P-Q')
+    .replace(/\b([0-9]+)\s*cm\b/gi, '$1 sentimeter')
+    .replace(/\b([0-9]+)\s*km\b/gi, '$1 kilometer')
+    .replace(/\b([0-9]+)\s*m\b/gi, '$1 meter')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 app.post('/api/tts', async (req, res) => {
   try {
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (!rawText) {
       return res.status(400).json({ error: 'Teks penjelasan tidak boleh kosong.' });
     }
-    const text = rawText.slice(0, 1500);
+    const text = normalizeIndonesianMathSpeech(rawText).slice(0, 1500);
 
     const cached = ttsCache.get(text);
     if (cached) {
@@ -56,7 +71,7 @@ app.post('/api/tts', async (req, res) => {
     }
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash-lite-tts',
+      model: 'gemini-3.8-flash-tts',
       contents: [
         {
           role: 'user',
@@ -65,7 +80,7 @@ app.post('/api/tts', async (req, res) => {
               text,
               speechMetadata: {
                 style:
-                  'Guru matematika SMP di Indonesia yang ramah, sabar, artikulatif, dan berbicara Bahasa Indonesia baku yang baik dan benar dengan intonasi membimbing.',
+                  'Speak in fluent, natural Indonesian with a warm, conversational Jakarta/Indonesian tutor accent. Do not use a robotic or English-accented pronunciation. Maintain natural pacing, pauses, and expressive intonation.',
               },
             },
           ],
@@ -75,7 +90,7 @@ app.post('/api/tts', async (req, res) => {
         responseModalities: ['AUDIO'],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Kore' },
+            prebuiltVoiceConfig: { voiceName: 'Zephyr' },
           },
         },
       },
