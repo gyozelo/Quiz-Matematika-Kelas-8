@@ -10,7 +10,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { ASAS_QUESTIONS } from '../data/questions';
 import { OperationType, db, handleFirestoreError } from '../firebase';
@@ -21,46 +21,69 @@ import {
 } from '../utils/pdfReport';
 
 export function TeacherDashboardView() {
-  const { firebaseUser, isTeacher, signInWithGoogle } = useAuth();
+  const { firebaseUser, isAuthReady, isTeacher, signInWithGoogle } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadSeq, setReloadSeq] = useState(0);
   const [classFilter, setClassFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStudent, setSelectedStudent] = useState<UserProfile | null>(null);
 
   useEffect(() => {
-    if (!firebaseUser || !isTeacher) {
+    if (!isAuthReady || !firebaseUser || !isTeacher) {
       setLoading(false);
       return;
     }
 
     setLoading(true);
+    setLoadError(null);
+
+    const captureFirestoreError = (err: unknown, path: string) => {
+      setLoading(false);
+      try {
+        handleFirestoreError(err, OperationType.LIST, path);
+      } catch (wrapped) {
+        const raw = err instanceof Error ? err.message : String(err);
+        setLoadError(
+          raw.includes('permission') || raw.includes('insufficient')
+            ? `Akses database ditolak untuk akun ${firebaseUser.email || '-'}. Pastikan masuk dengan akun guru terdaftar (${TEACHER_EMAIL}).`
+            : `Gagal memuat data dari server (${path}): ${wrapped instanceof Error ? raw : 'gangguan koneksi'}`
+        );
+      }
+    };
+
     const unsubUsers = onSnapshot(
-      query(collection(db, 'users'), orderBy('bestScore', 'desc')),
+      collection(db, 'users'),
       (snap) => {
-        setUsers(snap.docs.map((d) => d.data() as UserProfile));
+        const list = snap.docs.map((d) => d.data() as UserProfile);
+        list.sort((a, b) => Number(b.bestScore ?? 0) - Number(a.bestScore ?? 0));
+        setUsers(list);
         setLoading(false);
       },
-      (err) => {
-        setLoading(false);
-        handleFirestoreError(err, OperationType.LIST, 'users');
-      }
+      (err) => captureFirestoreError(err, 'users')
     );
 
     const unsubAttempts = onSnapshot(
-      query(collection(db, 'attempts'), orderBy('createdAt', 'desc')),
+      collection(db, 'attempts'),
       (snap) => {
-        setAttempts(snap.docs.map((d) => d.data() as QuizAttempt));
+        const list = snap.docs.map((d) => d.data() as QuizAttempt);
+        list.sort((a, b) => {
+          const secA = (a.createdAt as { seconds?: number } | undefined)?.seconds ?? 0;
+          const secB = (b.createdAt as { seconds?: number } | undefined)?.seconds ?? 0;
+          return secB - secA;
+        });
+        setAttempts(list);
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'attempts')
+      (err) => captureFirestoreError(err, 'attempts')
     );
 
     return () => {
       unsubUsers();
       unsubAttempts();
     };
-  }, [firebaseUser, isTeacher]);
+  }, [isAuthReady, firebaseUser, isTeacher, reloadSeq]);
 
   const students = useMemo(() => {
     return users.filter((u) => {
@@ -69,9 +92,9 @@ export function TeacherDashboardView() {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         return (
-          u.displayName.toLowerCase().includes(q) ||
-          u.className.toLowerCase().includes(q) ||
-          u.absenNumber.toLowerCase().includes(q)
+          (u.displayName || '').toLowerCase().includes(q) ||
+          (u.className || '').toLowerCase().includes(q) ||
+          (u.absenNumber || '').toLowerCase().includes(q)
         );
       }
       return true;
@@ -87,26 +110,26 @@ export function TeacherDashboardView() {
     const totalStudents = students.length;
     const avgScore =
       totalStudents > 0
-        ? students.reduce((acc, s) => acc + s.bestScore, 0) / totalStudents
+        ? students.reduce((acc, s) => acc + Number(s.bestScore ?? 0), 0) / totalStudents
         : 0;
-    const tuntasCount = students.filter((s) => s.bestScore >= 75).length;
+    const tuntasCount = students.filter((s) => Number(s.bestScore ?? 0) >= 75).length;
     const tuntasPct = totalStudents > 0 ? (tuntasCount / totalStudents) * 100 : 0;
 
     // Topic averages across students
     const topicAvg = {
       pangkat:
         totalStudents > 0
-          ? students.reduce((a, s) => a + s.masteryByTopic.bilanganBerpangkat, 0) /
+          ? students.reduce((a, s) => a + Number(s.masteryByTopic?.bilanganBerpangkat ?? 0), 0) /
             totalStudents
           : 0,
       pythagoras:
         totalStudents > 0
-          ? students.reduce((a, s) => a + s.masteryByTopic.teoremaPythagoras, 0) /
+          ? students.reduce((a, s) => a + Number(s.masteryByTopic?.teoremaPythagoras ?? 0), 0) /
             totalStudents
           : 0,
       plsv:
         totalStudents > 0
-          ? students.reduce((a, s) => a + s.masteryByTopic.plsvPtlsv, 0) /
+          ? students.reduce((a, s) => a + Number(s.masteryByTopic?.plsvPtlsv ?? 0), 0) /
             totalStudents
           : 0,
     };
@@ -229,6 +252,22 @@ export function TeacherDashboardView() {
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs text-rose-800 leading-relaxed">
+            <strong className="font-bold block mb-0.5">Gagal memuat data dashboard</strong>
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReloadSeq((n) => n + 1)}
+            className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            Coba Muat Ulang
+          </button>
+        </div>
+      )}
 
       {/* 4-column KPI strip */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
@@ -430,28 +469,28 @@ export function TeacherDashboardView() {
                         {stu.className} {stu.absenNumber ? `· #${stu.absenNumber}` : ''}
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-slate-700">
-                        {stu.quizzesCompleted}
+                        {Number(stu.quizzesCompleted ?? 0)}
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-bold">
                         <span
                           className={
-                            stu.bestScore >= 75 ? 'text-emerald-700' : 'text-amber-700'
+                            Number(stu.bestScore ?? 0) >= 75 ? 'text-emerald-700' : 'text-amber-700'
                           }
                         >
-                          {stu.bestScore}
+                          {Number(stu.bestScore ?? 0)}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-slate-700">
-                        {stu.avgAccuracy.toFixed(1)}%
+                        {Number(stu.avgAccuracy ?? 0).toFixed(1)}%
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-slate-700">
-                        {Math.round(stu.masteryByTopic.bilanganBerpangkat)}%
+                        {Math.round(Number(stu.masteryByTopic?.bilanganBerpangkat ?? 0))}%
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-slate-700">
-                        {Math.round(stu.masteryByTopic.teoremaPythagoras)}%
+                        {Math.round(Number(stu.masteryByTopic?.teoremaPythagoras ?? 0))}%
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-slate-700">
-                        {Math.round(stu.masteryByTopic.plsvPtlsv)}%
+                        {Math.round(Number(stu.masteryByTopic?.plsvPtlsv ?? 0))}%
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-2">
@@ -508,19 +547,19 @@ export function TeacherDashboardView() {
               <div className="bg-slate-50 rounded-xl p-3">
                 <span className="text-xs text-slate-500 block">Nilai Terbaik</span>
                 <span className="text-xl font-mono font-bold text-slate-900">
-                  {selectedStudent.bestScore}
+                  {Number(selectedStudent.bestScore ?? 0)}
                 </span>
               </div>
               <div className="bg-slate-50 rounded-xl p-3">
                 <span className="text-xs text-slate-500 block">Akurasi</span>
                 <span className="text-xl font-mono font-bold text-slate-900">
-                  {selectedStudent.avgAccuracy.toFixed(1)}%
+                  {Number(selectedStudent.avgAccuracy ?? 0).toFixed(1)}%
                 </span>
               </div>
               <div className="bg-slate-50 rounded-xl p-3">
                 <span className="text-xs text-slate-500 block">Total XP</span>
                 <span className="text-xl font-mono font-bold text-blue-700">
-                  {selectedStudent.totalXp}
+                  {Number(selectedStudent.totalXp ?? 0)}
                 </span>
               </div>
             </div>

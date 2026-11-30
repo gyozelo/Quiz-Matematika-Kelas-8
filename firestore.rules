@@ -32,7 +32,7 @@ service cloud.firestore {
     }
 
     function isBootstrappedTeacher() {
-      return isVerifiedUser() && request.auth.token.email == 'ratnawulandari96@guru.smp.belajar.id';
+      return isVerifiedUser() && request.auth.token.email.lower() == 'ratnawulandari96@guru.smp.belajar.id';
     }
 
     function isTeacher() {
@@ -295,7 +295,7 @@ service cloud.firestore {
     // Immutable Quiz Attempts
     match /attempts/{attemptId} {
       allow get: if isSignedIn() && isValidId(attemptId) && (existing().studentId == request.auth.uid || isTeacher());
-      allow list: if isSignedIn() && (resource.data.studentId == request.auth.uid || isTeacher());
+      allow list: if isTeacher() || (isSignedIn() && resource.data.studentId == request.auth.uid);
       allow create: if isVerifiedUser()
         && isValidId(attemptId)
         && isValidAttempt(incoming())

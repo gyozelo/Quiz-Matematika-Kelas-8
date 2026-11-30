@@ -10,7 +10,6 @@ import {
   doc,
   getDoc,
   onSnapshot,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -95,15 +94,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isBootstrappedTeacher =
     Boolean(firebaseUser?.emailVerified) &&
-    firebaseUser?.email === TEACHER_EMAIL;
+    firebaseUser?.email?.toLowerCase() === TEACHER_EMAIL;
 
   const isTeacher = isBootstrappedTeacher || isAdminDoc;
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
       setAuthError(null);
       if (!user) {
+        setFirebaseUser(null);
         setProfile(null);
         setMyAttempts([]);
         setIsAdminDoc(false);
@@ -112,6 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      setIsAuthReady(false);
       try {
         // Check admin registry
         const adminRef = doc(db, 'admins', user.uid);
@@ -119,12 +119,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const hasAdmin = adminSnap.exists();
         setIsAdminDoc(hasAdmin);
 
-        // If bootstrapped teacher, ensure admin doc & profile exist
-        if (user.emailVerified && user.email === TEACHER_EMAIL) {
+        const userEmail = (user.email || '').toLowerCase();
+        // If bootstrapped teacher, ensure admin doc & profile exist before exposing ready state
+        if (user.emailVerified && userEmail === TEACHER_EMAIL) {
           if (!hasAdmin) {
             await setDoc(adminRef, {
               uid: user.uid,
-              email: user.email,
+              email: user.email || TEACHER_EMAIL,
               displayName: TEACHER_NAME.slice(0, 80),
               createdAt: serverTimestamp(),
             });
@@ -169,6 +170,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         console.error('Auth initialization check error:', err);
       } finally {
+        setFirebaseUser(user);
         setIsAuthReady(true);
       }
     });
@@ -197,21 +199,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, [firebaseUser]);
 
-  // Listen to student's own attempts in real time
+  // Listen to student's own attempts in real time (skip for teachers; sort client-side to avoid composite index requirement)
   useEffect(() => {
-    if (!firebaseUser || !profile) {
+    if (!firebaseUser || !profile || profile.role === 'teacher') {
       setMyAttempts([]);
       return;
     }
     const q = query(
       collection(db, 'attempts'),
-      where('studentId', '==', firebaseUser.uid),
-      orderBy('createdAt', 'desc')
+      where('studentId', '==', firebaseUser.uid)
     );
     const unsub = onSnapshot(
       q,
       (snap) => {
         const items = snap.docs.map((d) => d.data() as QuizAttempt);
+        items.sort((a, b) => {
+          const secA = (a.createdAt as { seconds?: number } | undefined)?.seconds ?? 0;
+          const secB = (b.createdAt as { seconds?: number } | undefined)?.seconds ?? 0;
+          return secB - secA;
+        });
         setMyAttempts(items);
       },
       (error) => {
@@ -219,15 +225,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     );
     return () => unsub();
-  }, [firebaseUser, profile?.uid]);
+  }, [firebaseUser, profile?.uid, profile?.role]);
 
   const signInWithGoogle = async () => {
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
-      setAuthError(msg);
+    } catch (err: unknown) {
+      const code = (err as { code?: string } | undefined)?.code || '';
+      if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Jendela login Google diblokir oleh browser HP. Izinkan pop-up atau buka aplikasi ini langsung lewat browser Chrome/Safari.'
+        );
+      } else if (code === 'auth/operation-not-supported-in-this-environment') {
+        setAuthError(
+          'Browser dalam aplikasi (seperti WhatsApp/Instagram) tidak mendukung login Google. Silakan salin tautan dan buka di Google Chrome atau Safari.'
+        );
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthError('Login dibatalkan sebelum selesai. Silakan klik Masuk Akun lagi.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError('Domain akses belum terdaftar pada pengaturan otorisasi Firebase.');
+      } else {
+        const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
+        setAuthError(msg);
+      }
     }
   };
 

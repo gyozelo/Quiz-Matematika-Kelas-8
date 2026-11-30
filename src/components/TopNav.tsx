@@ -110,6 +110,14 @@ export function TopNav({ activeRoute, onNavigate }: TopNavProps) {
       {/* Mobile menu */}
       {mobileOpen && (
         <div className="md:hidden border-t border-indigo-100 bg-white px-4 py-3 space-y-1">
+          {firebaseUser && (
+            <div className="px-3 py-2 mb-1 bg-indigo-50/70 rounded-lg text-xs">
+              <p className="font-bold text-indigo-900 truncate">
+                {profile ? `${profile.displayName} (${profile.className})` : firebaseUser.displayName}
+              </p>
+              <p className="text-[11px] text-indigo-700 truncate">{firebaseUser.email}</p>
+            </div>
+          )}
           {navItems.map((item) => (
             <button
               key={item.id}
