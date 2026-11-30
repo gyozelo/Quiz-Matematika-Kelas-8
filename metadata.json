@@ -1,0 +1,6 @@
+{
+  "name": "MathStudio 8 · Kuis ASAS Jember",
+  "description": "Media pembelajaran interaktif Matematika Kelas 8 SMP sesuai Kisi-Kisi ASAS Kabupaten Jember dengan pembahasan langkah demi langkah bersuara guru Bahasa Indonesia, gamifikasi lencana, game edukasi, leaderboard real-time, dan dashboard analisis guru dengan laporan PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

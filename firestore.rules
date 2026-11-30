@@ -1,0 +1,325 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedTeacher() {
+      return isVerifiedUser() && request.auth.token.email == 'ratnawulandari96@guru.smp.belajar.id';
+    }
+
+    function isTeacher() {
+      return isBootstrappedTeacher() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidClassName(cls) {
+      return cls is string && cls in ['8A', '8B', '8C', '8D', '8E', '8F', '8G', '8H', 'Guru'];
+    }
+
+    function isValidMasteryMap(m) {
+      return m is map
+        && m.keys().hasAll(['bilanganBerpangkat', 'teoremaPythagoras', 'plsvPtlsv'])
+        && m.keys().hasOnly(['bilanganBerpangkat', 'teoremaPythagoras', 'plsvPtlsv'])
+        && m.bilanganBerpangkat is number && m.bilanganBerpangkat >= 0 && m.bilanganBerpangkat <= 100
+        && m.teoremaPythagoras is number && m.teoremaPythagoras >= 0 && m.teoremaPythagoras <= 100
+        && m.plsvPtlsv is number && m.plsvPtlsv >= 0 && m.plsvPtlsv <= 100;
+    }
+
+    function isValidBadgesList(b) {
+      return b is list && b.size() <= 20 && (b.size() == 0 || (b[0] is string && b[0].size() <= 40));
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'className', 'absenNumber', 'role',
+          'totalXp', 'quizzesCompleted', 'bestScore', 'avgAccuracy',
+          'streakBest', 'badges', 'masteryByTopic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'className', 'absenNumber', 'role',
+          'totalXp', 'quizzesCompleted', 'bestScore', 'avgAccuracy',
+          'streakBest', 'badges', 'masteryByTopic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && isValidClassName(data.className)
+        && data.absenNumber is string && data.absenNumber.size() <= 20
+        && data.role is string && data.role in ['student', 'teacher']
+        && data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 1000000
+        && data.quizzesCompleted is int && data.quizzesCompleted >= 0 && data.quizzesCompleted <= 10000
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100
+        && data.avgAccuracy is number && data.avgAccuracy >= 0 && data.avgAccuracy <= 100
+        && data.streakBest is int && data.streakBest >= 0 && data.streakBest <= 1000
+        && isValidBadgesList(data.badges)
+        && isValidMasteryMap(data.masteryByTopic)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'className', 'totalXp', 'bestScore',
+          'avgAccuracy', 'quizzesCompleted', 'badgesCount', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'className', 'totalXp', 'bestScore',
+          'avgAccuracy', 'quizzesCompleted', 'badgesCount', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && isValidClassName(data.className)
+        && data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 1000000
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100
+        && data.avgAccuracy is number && data.avgAccuracy >= 0 && data.avgAccuracy <= 100
+        && data.quizzesCompleted is int && data.quizzesCompleted >= 0 && data.quizzesCompleted <= 10000
+        && data.badgesCount is int && data.badgesCount >= 0 && data.badgesCount <= 20
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScorePair(pair) {
+      return pair is map
+        && pair.keys().hasAll(['correct', 'total'])
+        && pair.keys().hasOnly(['correct', 'total'])
+        && pair.correct is int && pair.correct >= 0 && pair.correct <= 40
+        && pair.total is int && pair.total >= 0 && pair.total <= 40;
+    }
+
+    function isValidTopicBreakdown(tb) {
+      return tb is map
+        && tb.keys().hasAll(['bilanganBerpangkat', 'teoremaPythagoras', 'plsvPtlsv'])
+        && tb.keys().hasOnly(['bilanganBerpangkat', 'teoremaPythagoras', 'plsvPtlsv'])
+        && isValidScorePair(tb.bilanganBerpangkat)
+        && isValidScorePair(tb.teoremaPythagoras)
+        && isValidScorePair(tb.plsvPtlsv);
+    }
+
+    function isValidLevelBreakdown(lb) {
+      return lb is map
+        && lb.keys().hasAll(['L1', 'L2', 'L3'])
+        && lb.keys().hasOnly(['L1', 'L2', 'L3'])
+        && isValidScorePair(lb.L1)
+        && isValidScorePair(lb.L2)
+        && isValidScorePair(lb.L3);
+    }
+
+    function isValidAttempt(data) {
+      return data.keys().hasAll([
+          'id', 'studentId', 'studentName', 'className', 'mode', 'topicFilter',
+          'score', 'correctCount', 'totalQuestions', 'accuracy', 'xpEarned',
+          'durationSeconds', 'maxStreak', 'topicBreakdown', 'levelBreakdown',
+          'wrongQuestionIds', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'studentId', 'studentName', 'className', 'mode', 'topicFilter',
+          'score', 'correctCount', 'totalQuestions', 'accuracy', 'xpEarned',
+          'durationSeconds', 'maxStreak', 'topicBreakdown', 'levelBreakdown',
+          'wrongQuestionIds', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80
+        && isValidClassName(data.className)
+        && data.mode is string && data.mode in ['full-asas', 'topic-practice', 'quick-mix']
+        && data.topicFilter is string && data.topicFilter in ['all', 'bilangan-berpangkat', 'teorema-pythagoras', 'plsv-ptlsv']
+        && data.score is int && data.score >= 0 && data.score <= 100
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 40
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 40
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+        && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 14400
+        && data.maxStreak is int && data.maxStreak >= 0 && data.maxStreak <= 40
+        && isValidTopicBreakdown(data.topicBreakdown)
+        && isValidLevelBreakdown(data.levelBreakdown)
+        && data.wrongQuestionIds is list && data.wrongQuestionIds.size() <= 40
+        && (data.wrongQuestionIds.size() == 0 || data.wrongQuestionIds[0] is int)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGameScore(data) {
+      return data.keys().hasAll([
+          'id', 'studentId', 'studentName', 'className', 'gameType',
+          'score', 'accuracy', 'levelReached', 'xpEarned', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'studentId', 'studentName', 'className', 'gameType',
+          'score', 'accuracy', 'levelReached', 'xpEarned', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80
+        && isValidClassName(data.className)
+        && data.gameType is string && data.gameType in ['speed-duel', 'balance-lab']
+        && data.score is int && data.score >= 0 && data.score <= 100000
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+        && data.levelReached is int && data.levelReached >= 1 && data.levelReached <= 50
+        && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    // Admins collection
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isTeacher());
+      allow list: if isTeacher();
+      allow create: if isBootstrappedTeacher() && isValidId(userId) && isValidAdmin(incoming()) && incoming().uid == userId && incoming().createdAt == request.time;
+      allow update: if isBootstrappedTeacher() && isValidId(userId) && isValidAdmin(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isBootstrappedTeacher() && isValidId(userId);
+    }
+
+    // Users collection (non-PII progress profile)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isTeacher());
+      allow list: if isTeacher();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'student' || isBootstrappedTeacher());
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isTeacher() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'className', 'absenNumber', 'totalXp',
+              'quizzesCompleted', 'bestScore', 'avgAccuracy', 'streakBest',
+              'badges', 'masteryByTopic', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isTeacher() && isValidId(userId);
+
+      // Isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isTeacher());
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivate(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivate(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isTeacher());
+      }
+    }
+
+    // Public-to-authenticated non-PII Leaderboard
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.totalXp >= 0;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          isTeacher() ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'className', 'totalXp', 'bestScore',
+              'avgAccuracy', 'quizzesCompleted', 'badgesCount', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isTeacher() && isValidId(userId);
+    }
+
+    // Immutable Quiz Attempts
+    match /attempts/{attemptId} {
+      allow get: if isSignedIn() && isValidId(attemptId) && (existing().studentId == request.auth.uid || isTeacher());
+      allow list: if isSignedIn() && (resource.data.studentId == request.auth.uid || isTeacher());
+      allow create: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidAttempt(incoming())
+        && incoming().id == attemptId
+        && incoming().studentId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if false;
+      allow delete: if isTeacher() && isValidId(attemptId);
+    }
+
+    // Immutable Educational Game Scores
+    match /gameScores/{scoreId} {
+      allow get: if isSignedIn() && isValidId(scoreId);
+      allow list: if isSignedIn() && resource.data.score >= 0;
+      allow create: if isVerifiedUser()
+        && isValidId(scoreId)
+        && isValidGameScore(incoming())
+        && incoming().id == scoreId
+        && incoming().studentId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if false;
+      allow delete: if isTeacher() && isValidId(scoreId);
+    }
+  }
+}

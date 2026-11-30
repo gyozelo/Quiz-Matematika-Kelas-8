@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized teacher/administrator account record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student or teacher academic profile and cumulative gamification progress (non-PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "className": { "type": "string", "enum": ["8A", "8B", "8C", "8D", "8E", "8F", "8G", "8H", "Guru"] },
+        "absenNumber": { "type": "string", "maxLength": 20 },
+        "role": { "type": "string", "enum": ["student", "teacher"] },
+        "totalXp": { "type": "integer" },
+        "quizzesCompleted": { "type": "integer" },
+        "bestScore": { "type": "integer" },
+        "avgAccuracy": { "type": "number" },
+        "streakBest": { "type": "integer" },
+        "badges": { "type": "array" },
+        "masteryByTopic": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "className",
+        "absenNumber",
+        "role",
+        "totalXp",
+        "quizzesCompleted",
+        "bestScore",
+        "avgAccuracy",
+        "streakBest",
+        "badges",
+        "masteryByTopic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for user email address.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Publicly ranked non-PII student performance summary for real-time leaderboard.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "className": { "type": "string", "enum": ["8A", "8B", "8C", "8D", "8E", "8F", "8G", "8H", "Guru"] },
+        "totalXp": { "type": "integer" },
+        "bestScore": { "type": "integer" },
+        "avgAccuracy": { "type": "number" },
+        "quizzesCompleted": { "type": "integer" },
+        "badgesCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "className",
+        "totalXp",
+        "bestScore",
+        "avgAccuracy",
+        "quizzesCompleted",
+        "badgesCount",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Immutable completed quiz attempt with topic, cognitive level, and indicator analytics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "className": { "type": "string", "enum": ["8A", "8B", "8C", "8D", "8E", "8F", "8G", "8H", "Guru"] },
+        "mode": { "type": "string", "enum": ["full-asas", "topic-practice", "quick-mix"] },
+        "topicFilter": { "type": "string", "enum": ["all", "bilangan-berpangkat", "teorema-pythagoras", "plsv-ptlsv"] },
+        "score": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "accuracy": { "type": "number" },
+        "xpEarned": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "maxStreak": { "type": "integer" },
+        "topicBreakdown": { "type": "object" },
+        "levelBreakdown": { "type": "object" },
+        "wrongQuestionIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "studentName",
+        "className",
+        "mode",
+        "topicFilter",
+        "score",
+        "correctCount",
+        "totalQuestions",
+        "accuracy",
+        "xpEarned",
+        "durationSeconds",
+        "maxStreak",
+        "topicBreakdown",
+        "levelBreakdown",
+        "wrongQuestionIds",
+        "createdAt"
+      ]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Immutable educational math mini-game high score record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "className": { "type": "string", "enum": ["8A", "8B", "8C", "8D", "8E", "8F", "8G", "8H", "Guru"] },
+        "gameType": { "type": "string", "enum": ["speed-duel", "balance-lab"] },
+        "score": { "type": "integer" },
+        "accuracy": { "type": "number" },
+        "levelReached": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "studentName",
+        "className",
+        "gameType",
+        "score",
+        "accuracy",
+        "levelReached",
+        "xpEarned",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Teacher/administrator registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student and teacher profiles with progress and mastery."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII subcollection for user email."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Non-PII real-time student leaderboard."
+    },
+    "/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Immutable quiz attempt logs with topic, level, and indicator breakdown."
+    },
+    "/gameScores/{scoreId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Educational mini-game scores."
+    }
+  }
+}
