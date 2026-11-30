@@ -67,7 +67,6 @@ export interface SolutionStep {
   title: string;
   math: string;
   explanation: string;
-  voiceText: string;
 }
 
 export interface QuizQuestion {

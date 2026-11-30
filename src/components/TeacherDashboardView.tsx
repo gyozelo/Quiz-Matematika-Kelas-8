@@ -286,9 +286,9 @@ export function TeacherDashboardView() {
           <div className="space-y-3">
             <p className="text-xs font-semibold text-slate-500">Rata-rata Penguasaan Materi Pokok</p>
             {[
-              { label: 'Bilangan Berpangkat & Akar', val: analytics.topicAvg.pangkat },
-              { label: 'Teorema Pythagoras', val: analytics.topicAvg.pythagoras },
-              { label: 'PLSV & PtLSV', val: analytics.topicAvg.plsv },
+              { label: 'Bilangan Berpangkat & Akar', val: analytics.topicAvg.pangkat, bar: 'bg-sky-600' },
+              { label: 'Teorema Pythagoras', val: analytics.topicAvg.pythagoras, bar: 'bg-violet-600' },
+              { label: 'PLSV & PtLSV', val: analytics.topicAvg.plsv, bar: 'bg-emerald-600' },
             ].map((t) => (
               <div key={t.label}>
                 <div className="flex justify-between text-xs mb-1">
@@ -299,7 +299,7 @@ export function TeacherDashboardView() {
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${t.val >= 75 ? 'bg-emerald-600' : 'bg-blue-700'}`}
+                    className={`h-full rounded-full ${t.bar}`}
                     style={{ width: `${Math.round(t.val)}%` }}
                   />
                 </div>

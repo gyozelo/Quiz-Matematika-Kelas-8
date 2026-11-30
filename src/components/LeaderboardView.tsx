@@ -116,50 +116,63 @@ export function LeaderboardView() {
       {/* Top 3 Podium */}
       {filtered.length > 0 && (
         <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {filtered.slice(0, 3).map((item, idx) => (
-            <div
-              key={item.uid}
-              className={`rounded-xl p-5 border ${
-                idx === 0
-                  ? 'bg-amber-50/70 border-amber-300'
-                  : 'bg-white border-slate-200'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-mono font-bold text-slate-700">
-                  Peringkat #{idx + 1}
-                </span>
-                <Medal
-                  className={`w-5 h-5 ${
-                    idx === 0
-                      ? 'text-amber-500'
-                      : idx === 1
-                        ? 'text-slate-400'
-                        : 'text-amber-700'
-                  }`}
-                />
+          {filtered.slice(0, 3).map((item, idx) => {
+            const podiumStyle =
+              idx === 0
+                ? 'bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-300'
+                : idx === 1
+                  ? 'bg-gradient-to-br from-sky-50 to-indigo-50 border-sky-200'
+                  : 'bg-gradient-to-br from-orange-50 to-amber-50/40 border-orange-200';
+            const topBar =
+              idx === 0
+                ? 'bg-amber-500'
+                : idx === 1
+                  ? 'bg-sky-500'
+                  : 'bg-orange-500';
+            return (
+              <div
+                key={item.uid}
+                className={`rounded-2xl overflow-hidden border ${podiumStyle}`}
+              >
+                <div className={`h-1.5 w-full ${topBar}`} />
+                <div className="p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-mono font-extrabold text-slate-800">
+                      Peringkat #{idx + 1}
+                    </span>
+                    <Medal
+                      className={`w-6 h-6 ${
+                        idx === 0
+                          ? 'text-amber-500'
+                          : idx === 1
+                            ? 'text-sky-600'
+                            : 'text-orange-600'
+                      }`}
+                    />
+                  </div>
+                  <h3 className="text-base font-display font-bold text-slate-900 truncate">
+                    {item.displayName}
+                  </h3>
+                  <p className="text-xs text-slate-600 mb-4">
+                    Kelas {item.className} · {item.quizzesCompleted} kuis selesai
+                  </p>
+                  <div className="flex items-center justify-between text-xs pt-3 border-t border-slate-200/70 tabular-nums">
+                    <span className="font-mono font-extrabold text-indigo-700">
+                      {item.totalXp} XP
+                    </span>
+                    <span className="font-mono font-semibold text-slate-700">
+                      Nilai {item.bestScore} · {item.avgAccuracy.toFixed(0)}%
+                    </span>
+                  </div>
+                </div>
               </div>
-              <h3 className="text-base font-bold text-slate-900 truncate">
-                {item.displayName}
-              </h3>
-              <p className="text-xs text-slate-500 mb-4">
-                Kelas {item.className} · {item.quizzesCompleted} kuis selesai
-              </p>
-              <div className="flex items-center justify-between text-xs pt-3 border-t border-slate-200/70 tabular-nums">
-                <span className="font-mono font-bold text-blue-700">
-                  {item.totalXp} XP
-                </span>
-                <span className="font-mono font-semibold text-slate-700">
-                  Nilai {item.bestScore} · {item.avgAccuracy.toFixed(0)}%
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </section>
       )}
 
       {/* Full Leaderboard Table */}
-      <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <section className="bg-white border border-indigo-100 rounded-2xl overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-sm text-slate-500">
             Memuat data papan peringkat...
@@ -176,16 +189,16 @@ export function LeaderboardView() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+              <thead className="bg-indigo-50/70 border-b border-indigo-100 text-xs text-indigo-900">
                 <tr>
-                  <th className="py-3 px-4 font-semibold">Peringkat</th>
-                  <th className="py-3 px-4 font-semibold">Nama Siswa</th>
-                  <th className="py-3 px-4 font-semibold">Kelas</th>
-                  <th className="py-3 px-4 font-semibold text-right">Kuis</th>
-                  <th className="py-3 px-4 font-semibold text-right">Lencana</th>
-                  <th className="py-3 px-4 font-semibold text-right">Akurasi</th>
-                  <th className="py-3 px-4 font-semibold text-right">Nilai Terbaik</th>
-                  <th className="py-3 px-4 font-semibold text-right">Total XP</th>
+                  <th className="py-3 px-4 font-bold">Peringkat</th>
+                  <th className="py-3 px-4 font-bold">Nama Siswa</th>
+                  <th className="py-3 px-4 font-bold">Kelas</th>
+                  <th className="py-3 px-4 font-bold text-right">Kuis</th>
+                  <th className="py-3 px-4 font-bold text-right">Lencana</th>
+                  <th className="py-3 px-4 font-bold text-right">Akurasi</th>
+                  <th className="py-3 px-4 font-bold text-right">Nilai Terbaik</th>
+                  <th className="py-3 px-4 font-bold text-right">Total XP</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 tabular-nums">
@@ -194,13 +207,13 @@ export function LeaderboardView() {
                   return (
                     <tr
                       key={item.uid}
-                      className={isMe ? 'bg-blue-50/70' : 'hover:bg-slate-50'}
+                      className={isMe ? 'bg-indigo-50/80' : 'hover:bg-slate-50'}
                     >
                       <td className="py-3 px-4 font-mono font-bold text-slate-700">
                         #{idx + 1}
                       </td>
                       <td className="py-3 px-4 font-semibold text-slate-900">
-                        {item.displayName} {isMe ? '(Anda)' : ''}
+                        {item.displayName} {isMe ? '(Kamu)' : ''}
                       </td>
                       <td className="py-3 px-4 text-slate-600">{item.className}</td>
                       <td className="py-3 px-4 text-right font-mono text-slate-700">
@@ -208,7 +221,7 @@ export function LeaderboardView() {
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-slate-700">
                         <span className="inline-flex items-center gap-1">
-                          <Award className="w-3.5 h-3.5 text-amber-600" />
+                          <Award className="w-3.5 h-3.5 text-amber-500" />
                           {item.badgesCount}
                         </span>
                       </td>
@@ -218,7 +231,7 @@ export function LeaderboardView() {
                       <td className="py-3 px-4 text-right font-mono font-semibold text-emerald-700">
                         {item.bestScore}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-blue-700">
+                      <td className="py-3 px-4 text-right font-mono font-extrabold text-indigo-700">
                         {item.totalXp}
                       </td>
                     </tr>

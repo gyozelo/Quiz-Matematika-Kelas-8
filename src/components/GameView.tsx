@@ -381,62 +381,62 @@ export function GameView() {
       {gameState === 'TITLE_MENU' && (
         <>
           <div className="space-y-2">
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-bold text-indigo-700">
               Arena Game Edukasi Matematika Kelas 8
             </p>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900">
+            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
               Asah Kecepatan & Ketepatan Berhitung
             </h1>
             <p className="text-sm text-slate-600 max-w-2xl">
-              Kumpulkan poin kombo, raih XP tambahan untuk papan peringkat kelas, dan buka lencana Juara Arena Matematika dengan mencapai skor minimal 500.
+              Kumpulkan poin kombo, raih XP tambahan untuk papan peringkat kelas, dan buka lencana Juara Arena Matematika dengan mencapai skor minimal 500!
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <div className="bg-gradient-to-br from-indigo-700 via-violet-700 to-purple-700 text-white rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs font-mono text-amber-400 font-semibold">
+                  <span className="text-xs font-mono text-amber-300 font-bold">
                     MODE 01 · 60 DETIK · 3 NYAWA
                   </span>
-                  <Zap className="w-5 h-5 text-amber-400" />
+                  <Zap className="w-6 h-6 text-amber-300" />
                 </div>
-                <h2 className="text-xl font-display font-bold mb-2">
+                <h2 className="text-xl font-display font-extrabold mb-2">
                   Duel Cepat Eksponen & Pythagoras
                 </h2>
-                <p className="text-sm text-slate-300 leading-relaxed">
+                <p className="text-sm text-indigo-100 leading-relaxed">
                   Jawab tantangan hitung cepat bilangan berpangkat, bentuk akar, Tripel Pythagoras, dan PLSV sebelum waktu habis. Kombo beruntun menggandakan skor hingga 4x!
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => startGame('speed-duel')}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-xl transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-extrabold rounded-xl transition-colors"
               >
                 <Play className="w-4 h-4" />
                 <span>Mulai Duel Cepat</span>
               </button>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <div className="bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-600 text-white rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs font-mono text-blue-700 font-semibold">
+                  <span className="text-xs font-mono text-emerald-100 font-bold">
                     MODE 02 · 75 DETIK · 3 NYAWA
                   </span>
-                  <Scale className="w-5 h-5 text-blue-700" />
+                  <Scale className="w-6 h-6 text-amber-300" />
                 </div>
-                <h2 className="text-xl font-display font-bold text-slate-900 mb-2">
+                <h2 className="text-xl font-display font-extrabold mb-2">
                   Laboratorium Neraca Aljabar (PLSV & PtLSV)
                 </h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Seimbangkan neraca persamaan dua ruas dan taklukkan jebakan koefisien negatif pada pertidaksamaan untuk mencetak skor tinggi.
+                <p className="text-sm text-emerald-50 leading-relaxed">
+                  Seimbangkan neraca persamaan dua ruas dan taklukkan jebakan koefisien negatif pada pertidaksamaan untuk mencetak skor tinggi!
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => startGame('balance-lab')}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white hover:bg-emerald-50 text-emerald-900 text-sm font-extrabold rounded-xl transition-colors"
               >
                 <Gamepad2 className="w-4 h-4" />
                 <span>Mulai Neraca Aljabar</span>

@@ -10,7 +10,6 @@ import { TeacherDashboardView } from './components/TeacherDashboardView';
 import { AppRoute, TopNav } from './components/TopNav';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { QuizMode, SCHOOL_NAME, TEACHER_NAME, TopicKey } from './types';
-import { teacherVoice } from './utils/teacherVoice';
 
 function AppShell() {
   const { isAuthReady, authError } = useAuth();
@@ -28,7 +27,6 @@ function AppShell() {
   });
 
   const handleNavigate = (route: AppRoute) => {
-    teacherVoice.stop();
     if (route === 'quiz') {
       setQuizConfig((prev) => ({
         ...prev,
@@ -40,7 +38,6 @@ function AppShell() {
   };
 
   const handleStartQuiz = (mode: QuizMode, topic: 'all' | TopicKey) => {
-    teacherVoice.stop();
     setQuizConfig((prev) => ({
       mode,
       topic,
@@ -51,19 +48,19 @@ function AppShell() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F4F7FF] text-slate-900">
       <TopNav activeRoute={activeRoute} onNavigate={handleNavigate} />
 
       {authError && (
-        <div className="bg-red-50 border-b border-red-200 px-4 py-2.5 text-center text-xs font-medium text-red-700">
+        <div className="bg-rose-50 border-b border-rose-200 px-4 py-2.5 text-center text-xs font-medium text-rose-700">
           {authError}
         </div>
       )}
 
       <div className="flex-1">
         {!isAuthReady ? (
-          <div className="max-w-[1200px] mx-auto px-6 py-16 text-center text-sm text-slate-500">
-            Menyiapkan sesi pembelajaran...
+          <div className="max-w-[1200px] mx-auto px-6 py-16 text-center text-sm font-medium text-indigo-700">
+            Menyiapkan arena belajar Matematika 8...
           </div>
         ) : (
           <>
@@ -87,9 +84,9 @@ function AppShell() {
         )}
       </div>
 
-      <footer className="border-t border-slate-200 bg-white mt-12">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>
+      <footer className="border-t border-indigo-100 bg-white mt-12">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+          <span className="font-medium">
             MathStudio 8 · {SCHOOL_NAME} · Guru: {TEACHER_NAME}
           </span>
           <span>Mengacu pada Kisi-Kisi ASAS Matematika Kelas VIII Kurikulum Merdeka 2026/2027</span>

@@ -31,19 +31,20 @@ export function TopNav({ activeRoute, onNavigate }: TopNavProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-indigo-100">
+      <div className="h-1 w-full bg-gradient-to-r from-indigo-600 via-sky-500 to-emerald-500" />
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-8">
         {/* Zone 1: Brand wordmark (single line) */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="text-lg font-display font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:text-blue-700 transition-colors"
+          className="text-lg font-display font-extrabold tracking-tight bg-gradient-to-r from-indigo-700 to-sky-600 bg-clip-text text-transparent whitespace-nowrap shrink-0"
         >
           MathStudio 8
         </button>
 
         {/* Zone 2: 4-5 concise single-line nav links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+        <nav className="hidden md:flex items-center gap-6 text-sm font-semibold">
           {navItems.map((item) => {
             const active = activeRoute === item.id;
             return (
@@ -51,10 +52,10 @@ export function TopNav({ activeRoute, onNavigate }: TopNavProps) {
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
-                className={`py-1 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                   active
-                    ? 'border-blue-700 text-blue-700 font-semibold'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    ? 'border-indigo-600 text-indigo-700'
+                    : 'border-transparent text-slate-600 hover:text-indigo-700'
                 }`}
               >
                 {item.label}
@@ -70,7 +71,7 @@ export function TopNav({ activeRoute, onNavigate }: TopNavProps) {
               <button
                 type="button"
                 onClick={() => handleNav(isTeacher ? 'teacher' : 'profile')}
-                className="text-xs font-medium text-slate-700 hover:text-blue-700 truncate max-w-[160px] whitespace-nowrap"
+                className="text-xs font-semibold text-indigo-800 hover:text-indigo-600 truncate max-w-[160px] whitespace-nowrap"
                 title={profile?.displayName || firebaseUser.email || ''}
               >
                 {profile ? `${profile.displayName} (${profile.className})` : firebaseUser.displayName}
@@ -88,7 +89,7 @@ export function TopNav({ activeRoute, onNavigate }: TopNavProps) {
             <button
               type="button"
               onClick={() => void signInWithGoogle()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Masuk Akun</span>
@@ -98,7 +99,7 @@ export function TopNav({ activeRoute, onNavigate }: TopNavProps) {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-indigo-50"
             aria-label="Toggle Menu"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -108,15 +109,15 @@ export function TopNav({ activeRoute, onNavigate }: TopNavProps) {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+        <div className="md:hidden border-t border-indigo-100 bg-white px-4 py-3 space-y-1">
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => handleNav(item.id)}
-              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium ${
+              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold ${
                 activeRoute === item.id
-                  ? 'bg-blue-50 text-blue-700 font-semibold'
+                  ? 'bg-indigo-50 text-indigo-700'
                   : 'text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -127,7 +128,7 @@ export function TopNav({ activeRoute, onNavigate }: TopNavProps) {
             <button
               type="button"
               onClick={() => void logout()}
-              className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50"
+              className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-rose-600 hover:bg-rose-50"
             >
               Keluar Akun
             </button>
